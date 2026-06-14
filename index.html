@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Financas · Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">fin<span>.</span>dashboard</div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="server-status">
+      <span class="server-dot online" id="serverDot"></span>
+      <span id="serverStatus">Online</span>
+    </span>
+    <div class="header-date" id="headerDate"></div>
+  </div>
+</header>
+
+<!-- HEALTH BAR -->
+<div class="health-bar-wrap">
+  <div class="health-label">
+    <span>Saude Financeira</span>
+    <span id="healthPct">—</span>
+  </div>
+  <div class="health-track">
+    <div class="health-fill" id="healthFill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- COLUNA ESQUERDA -->
+  <div>
+    <!-- CARDS RESUMO -->
+    <div class="cards" id="cardsGrid">
+      <!-- gerados via JS -->
+    </div>
+
+    <!-- TRANSAÇÕES -->
+    <div class="section-title">
+      Lançamentos
+      <button class="clear-btn" onclick="clearAll()">Limpar tudo</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Tipo</th>
+            <th style="text-align:right">Valor</th>
+            <th style="text-align:right;width:70px">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="txBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none">Nenhum lançamento ainda. Adicione pelo painel ao lado &rarr;</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- SALDO -->
+    <div class="saldo-hero">
+      <div class="card-label">Saldo atual</div>
+      <div class="saldo-big" id="saldoBig">R$ 0,00</div>
+      <div class="saldo-edit">
+        <input type="number" id="saldoInput" placeholder="Saldo inicial..." step="0.01"/>
+        <button class="btn-sm" onclick="setSaldo()">Salvar</button>
+      </div>
+    </div>
+
+    <!-- FORM LANÇAMENTO -->
+    <div class="form-card">
+      <div class="form-title">+ Novo Lançamento</div>
+
+      <!-- Toggle Receita / Despesa -->
+      <div class="field">
+        <label>Tipo</label>
+        <div class="tipo-toggle">
+          <button class="tipo-btn active-despesa" onclick="setTipo('despesa')">💸 Despesa</button>
+          <button class="tipo-btn" onclick="setTipo('receita')">💰 Receita</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Descrição</label>
+        <input type="text" id="fDesc" placeholder="Ex: Mercado, Netflix..." />
+      </div>
+      <div class="field">
+        <label>Valor (R$)</label>
+        <input type="number" id="fValor" placeholder="0,00" step="0.01" min="0"/>
+      </div>
+      <div class="field" id="fMetodoWrap">
+        <label>Método de Pagamento</label>
+        <select id="fTipo">
+          <option value="cartao">💳 Cartão de Crédito</option>
+          <option value="pix">⚡ Pix</option>
+          <option value="dinheiro">💵 Dinheiro</option>
+          <option value="aluguel">🏠 Aluguel</option>
+          <option value="outro">📌 Outro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Categoria</label>
+        <select id="fCat">
+          <option value="Alimentacao">🍔 Alimentação</option>
+          <option value="Moradia">🏠 Moradia</option>
+          <option value="Transporte">🚗 Transporte</option>
+          <option value="Saude">💊 Saúde</option>
+          <option value="Lazer">🎮 Lazer</option>
+          <option value="Assinaturas">📺 Assinaturas</option>
+          <option value="Compras">🛍️ Compras</option>
+          <option value="Salario">💼 Salário</option>
+          <option value="Freelance">🖥️ Freelance</option>
+          <option value="Outros">📌 Outros</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="fData"/>
+      </div>
+
+      <button class="btn-add" onclick="addTx()">Registrar Lançamento</button>
+    </div>
+
+    <!-- VENCIMENTOS -->
+    <div class="form-card">
+      <div class="form-title">Vencimentos</div>
+      <div id="vencList"></div>
+      <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="form-title" style="margin-bottom:10px">Editar Datas</div>
+        <div class="field">
+          <label>Venc. Aluguel (dia do mes)</label>
+          <input type="number" id="vAluguel" placeholder="Ex: 10" min="1" max="31" oninput="saveVenc()"/>
+        </div>
+        <div class="field">
+          <label>Venc. Cartao (dia do mes)</label>
+          <input type="number" id="vCartao" placeholder="Ex: 20" min="1" max="31" oninput="saveVenc()"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESUMO MENSAL -->
+    <div class="form-card">
+      <div class="form-title">Resumo do Mes</div>
+      <div class="resumo-grid" id="resumoGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL DE EDIÇÃO -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">Editar Lançamento</div>
+    <div class="field">
+      <label>Tipo</label>
+      <select id="modalType">
+        <option value="despesa">💸 Despesa</option>
+        <option value="receita">💰 Receita</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Descrição</label>
+      <input type="text" id="modalDesc" />
+    </div>
+    <div class="field">
+      <label>Valor (R$)</label>
+      <input type="number" id="modalValor" step="0.01" min="0" />
+    </div>
+    <div class="field">
+      <label>Método</label>
+      <select id="modalTipo">
+        <option value="cartao">💳 Cartão</option>
+        <option value="pix">⚡ Pix</option>
+        <option value="dinheiro">💵 Dinheiro</option>
+        <option value="aluguel">🏠 Aluguel</option>
+        <option value="outro">📌 Outro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Categoria</label>
+      <select id="modalCat">
+        <option value="Alimentacao">🍔 Alimentação</option>
+        <option value="Moradia">🏠 Moradia</option>
+        <option value="Transporte">🚗 Transporte</option>
+        <option value="Saude">💊 Saúde</option>
+        <option value="Lazer">🎮 Lazer</option>
+        <option value="Assinaturas">📺 Assinaturas</option>
+        <option value="Compras">🛍️ Compras</option>
+        <option value="Salario">💼 Salário</option>
+        <option value="Freelance">🖥️ Freelance</option>
+        <option value="Outros">📌 Outros</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Data</label>
+      <input type="date" id="modalData" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-modal-confirm">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

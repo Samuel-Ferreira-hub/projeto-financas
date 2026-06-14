@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Finanças · Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #0d0f14;
+    --surface:  #161920;
+    --card:     #1c1f2a;
+    --border:   #252836;
+    --green:    #00e5a0;
+    --green-dim:#00b87a;
+    --red:      #ff4d6d;
+    --yellow:   #ffd166;
+    --blue:     #4d9de0;
+    --purple:   #9b5de5;
+    --text:     #e8eaf0;
+    --muted:    #7a7f94;
+    --radius:   14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .logo { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.5px; }
+  .logo span { color: var(--green); }
+  .header-date { color: var(--muted); font-size: .85rem; }
+
+  /* ─── HEALTH BAR ─── */
+  .health-bar-wrap {
+    padding: 0 32px;
+    margin-top: 20px;
+  }
+  .health-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: .78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .health-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .health-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width .6s ease, background .4s;
+  }
+
+  /* ─── LAYOUT ─── */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    padding: 24px 32px 40px;
+  }
+  @media(max-width: 900px){
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* ─── CARDS GRID ─── */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .15s;
+  }
+  .card:hover { transform: translateY(-2px); }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .card.green::before  { background: var(--green); }
+  .card.red::before    { background: var(--red); }
+  .card.yellow::before { background: var(--yellow); }
+  .card.blue::before   { background: var(--blue); }
+  .card.purple::before { background: var(--purple); }
+
+  .card-icon { font-size: 1.4rem; margin-bottom: 12px; }
+  .card-label { font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+  .card-value { font-size: 1.55rem; font-weight: 700; }
+  .card-sub   { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+  .card.red .card-value  { color: var(--red); }
+  .card.green .card-value{ color: var(--green); }
+  .card.yellow .card-value{ color: var(--yellow); }
+  .card.blue .card-value { color: var(--blue); }
+  .card.purple .card-value{ color: var(--purple); }
+
+  /* ─── TRANSACTIONS TABLE ─── */
+  .section-title {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .clear-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .72rem;
+    font-family: inherit;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .clear-btn:hover { color: var(--red); border-color: var(--red); }
+
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 12px 16px;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody td { padding: 12px 16px; font-size: .88rem; }
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: .7rem;
+    font-weight: 600;
+  }
+  .badge-cartao  { background: rgba(77,157,224,.15); color: var(--blue); }
+  .badge-pix     { background: rgba(155,93,229,.15);  color: var(--purple); }
+  .badge-dinheiro{ background: rgba(0,229,160,.15);   color: var(--green); }
+  .badge-aluguel { background: rgba(255,209,102,.15); color: var(--yellow); }
+  .badge-outro   { background: rgba(255,255,255,.08); color: var(--muted); }
+
+  .delete-row {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 4px;
+    transition: color .15s;
+  }
+  .delete-row:hover { color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: .9rem;
+  }
+
+  /* ─── SIDEBAR FORM ─── */
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .form-title {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: .9rem;
+    padding: 10px 12px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--green); }
+  .field select option { background: var(--card); }
+
+  .btn-add {
+    width: 100%;
+    background: var(--green);
+    color: #0d0f14;
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    letter-spacing: .3px;
+  }
+  .btn-add:hover { background: var(--green-dim); }
+  .btn-add:active { transform: scale(.98); }
+
+  /* vencimentos */
+  .venc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .88rem;
+  }
+  .venc-item:last-child { border-bottom: none; }
+  .venc-label { color: var(--muted); font-size: .78rem; }
+  .venc-days  { font-weight: 700; }
+  .days-ok    { color: var(--green); }
+  .days-warn  { color: var(--yellow); }
+  .days-urgent{ color: var(--red); }
+
+  /* saldo card grande */
+  .saldo-hero {
+    background: linear-gradient(135deg, #1c1f2a 0%, #161920 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .saldo-hero::after {
+    content: '';
+    position: absolute;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: var(--green);
+    opacity: .06;
+    right: -40px; bottom: -60px;
+  }
+  .saldo-hero .card-label { margin-bottom: 10px; }
+  .saldo-big { font-size: 2.4rem; font-weight: 700; color: var(--green); line-height: 1; }
+  .saldo-edit {
+    display: flex; gap: 8px; margin-top: 14px;
+  }
+  .saldo-edit input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: .88rem;
+    padding: 8px 10px;
+    border-radius: 7px;
+    outline: none;
+  }
+  .saldo-edit input:focus { border-color: var(--green); }
+  .btn-sm {
+    background: var(--green);
+    color: #0d0f14;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: .78rem;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  /* toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--green);
+    color: #0d0f14;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: .88rem;
+    padding: 12px 20px;
+    border-radius: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .2s, transform .2s;
+    z-index: 99;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* resumo mensal */
+  .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .resumo-item { text-align: center; padding: 12px; background: var(--surface); border-radius: 8px; }
+  .resumo-item .val { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+  .resumo-item .lbl { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">fin<span>.</span>dashboard</div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<!-- HEALTH BAR -->
+<div class="health-bar-wrap">
+  <div class="health-label">
+    <span>Saúde Financeira</span>
+    <span id="healthPct">—</span>
+  </div>
+  <div class="health-track">
+    <div class="health-fill" id="healthFill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- COLUNA ESQUERDA -->
+  <div>
+    <!-- CARDS RESUMO -->
+    <div class="cards" id="cardsGrid">
+      <!-- gerados via JS -->
+    </div>
+
+    <!-- TRANSAÇÕES -->
+    <div class="section-title">
+      Lançamentos
+      <button class="clear-btn" onclick="clearAll()">Limpar tudo</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Tipo</th>
+            <th style="text-align:right">Valor</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="txBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none">Nenhum lançamento ainda. Adicione pelo painel ao lado →</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- SALDO -->
+    <div class="saldo-hero">
+      <div class="card-label">Saldo atual</div>
+      <div class="saldo-big" id="saldoBig">R$ 0,00</div>
+      <div class="saldo-edit">
+        <input type="number" id="saldoInput" placeholder="Novo saldo..." step="0.01"/>
+        <button class="btn-sm" onclick="setSaldo()">Salvar</button>
+      </div>
+    </div>
+
+    <!-- FORM LANÇAMENTO -->
+    <div class="form-card">
+      <div class="form-title">+ Novo Lançamento</div>
+
+      <div class="field">
+        <label>Descrição</label>
+        <input type="text" id="fDesc" placeholder="Ex: Mercado, Netflix..." />
+      </div>
+      <div class="field">
+        <label>Valor (R$)</label>
+        <input type="number" id="fValor" placeholder="0,00" step="0.01" min="0"/>
+      </div>
+      <div class="field">
+        <label>Tipo de Pagamento</label>
+        <select id="fTipo">
+          <option value="cartao">💳 Cartão de Crédito</option>
+          <option value="pix">⚡ Pix</option>
+          <option value="dinheiro">💵 Dinheiro</option>
+          <option value="aluguel">🏠 Aluguel</option>
+          <option value="outro">📌 Outro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Categoria</label>
+        <select id="fCat">
+          <option value="Alimentação">🍔 Alimentação</option>
+          <option value="Moradia">🏠 Moradia</option>
+          <option value="Transporte">🚗 Transporte</option>
+          <option value="Saúde">💊 Saúde</option>
+          <option value="Lazer">🎮 Lazer</option>
+          <option value="Assinaturas">📺 Assinaturas</option>
+          <option value="Compras">🛍️ Compras</option>
+          <option value="Outros">📌 Outros</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Data</label>
+        <input type="date" id="fData"/>
+      </div>
+
+      <button class="btn-add" onclick="addTx()">Registrar Lançamento</button>
+    </div>
+
+    <!-- VENCIMENTOS -->
+    <div class="form-card">
+      <div class="form-title">Vencimentos</div>
+      <div id="vencList"></div>
+      <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="form-title" style="margin-bottom:10px">Editar Datas</div>
+        <div class="field">
+          <label>Venc. Aluguel (dia do mês)</label>
+          <input type="number" id="vAluguel" placeholder="Ex: 10" min="1" max="31" oninput="saveVenc()"/>
+        </div>
+        <div class="field">
+          <label>Venc. Cartão (dia do mês)</label>
+          <input type="number" id="vCartao" placeholder="Ex: 20" min="1" max="31" oninput="saveVenc()"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESUMO MENSAL -->
+    <div class="form-card">
+      <div class="form-title">Resumo do Mês</div>
+      <div class="resumo-grid" id="resumoGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── ESTADO ─── */
+let state = {
+  saldo: 0,
+  transactions: [],
+  venc: { aluguel: null, cartao: null }
+};
+
+/* ─── LOAD / SAVE ─── */
+function load() {
+  const saved = localStorage.getItem('fin_state');
+  if (saved) state = JSON.parse(saved);
+}
+function save() {
+  localStorage.setItem('fin_state', JSON.stringify(state));
+}
+
+/* ─── INIT ─── */
+load();
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+// data default = hoje
+document.getElementById('fData').value = new Date().toISOString().split('T')[0];
+
+// preencher campos vencimento
+if (state.venc.aluguel) document.getElementById('vAluguel').value = state.venc.aluguel;
+if (state.venc.cartao)  document.getElementById('vCartao').value  = state.venc.cartao;
+
+render();
+
+/* ─── SALDO ─── */
+function setSaldo() {
+  const val = parseFloat(document.getElementById('saldoInput').value);
+  if (isNaN(val)) return;
+  state.saldo = val;
+  document.getElementById('saldoInput').value = '';
+  save();
+  render();
+  toast('Saldo atualizado!');
+}
+
+/* ─── ADD TX ─── */
+function addTx() {
+  const desc  = document.getElementById('fDesc').value.trim();
+  const valor = parseFloat(document.getElementById('fValor').value);
+  const tipo  = document.getElementById('fTipo').value;
+  const cat   = document.getElementById('fCat').value;
+  const data  = document.getElementById('fData').value;
+
+  if (!desc) return alert('Informe a descrição.');
+  if (isNaN(valor) || valor <= 0) return alert('Informe um valor válido.');
+  if (!data) return alert('Informe a data.');
+
+  state.transactions.unshift({ id: Date.now(), desc, valor, tipo, cat, data });
+  document.getElementById('fDesc').value  = '';
+  document.getElementById('fValor').value = '';
+  save();
+  render();
+  toast('Lançamento adicionado!');
+}
+
+/* ─── DELETE TX ─── */
+function deleteTx(id) {
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  save();
+  render();
+  toast('Removido.');
+}
+
+/* ─── CLEAR ALL ─── */
+function clearAll() {
+  if (!confirm('Limpar todos os lançamentos?')) return;
+  state.transactions = [];
+  save();
+  render();
+  toast('Histórico limpo.');
+}
+
+/* ─── VENCIMENTOS ─── */
+function saveVenc() {
+  state.venc.aluguel = parseInt(document.getElementById('vAluguel').value) || null;
+  state.venc.cartao  = parseInt(document.getElementById('vCartao').value)  || null;
+  save();
+  renderVenc();
+}
+
+/* ─── RENDER PRINCIPAL ─── */
+function render() {
+  renderSaldo();
+  renderCards();
+  renderTable();
+  renderVenc();
+  renderResumo();
+  renderHealth();
+}
+
+function fmt(v) {
+  return v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+}
+
+/* saldo */
+function renderSaldo() {
+  document.getElementById('saldoBig').textContent = fmt(state.saldo);
+  document.getElementById('saldoBig').style.color = state.saldo >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+/* cards */
+function renderCards() {
+  const txs = state.transactions;
+  const now  = new Date();
+  const mes  = now.getMonth();
+  const ano  = now.getFullYear();
+  const mesAtual = txs.filter(t => {
+    const d = new Date(t.data + 'T00:00:00');
+    return d.getMonth() === mes && d.getFullYear() === ano;
+  });
+
+  const totalMes   = mesAtual.reduce((a,t) => a + t.valor, 0);
+  const totalCartao= mesAtual.filter(t => t.tipo === 'cartao').reduce((a,t) => a+t.valor,0);
+  const totalPix   = mesAtual.filter(t => t.tipo === 'pix').reduce((a,t) => a+t.valor,0);
+  const totalDin   = mesAtual.filter(t => t.tipo === 'dinheiro').reduce((a,t) => a+t.valor,0);
+  const totalAlug  = mesAtual.filter(t => t.tipo === 'aluguel').reduce((a,t) => a+t.valor,0);
+
+  document.getElementById('cardsGrid').innerHTML = `
+    <div class="card red">
+      <div class="card-icon">💸</div>
+      <div class="card-label">Gasto Total / Mês</div>
+      <div class="card-value">${fmt(totalMes)}</div>
+      <div class="card-sub">${mesAtual.length} lançamento(s)</div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon">💳</div>
+      <div class="card-label">Cartão de Crédito</div>
+      <div class="card-value">${fmt(totalCartao)}</div>
+      <div class="card-sub">este mês</div>
+    </div>
+    <div class="card purple">
+      <div class="card-icon">⚡</div>
+      <div class="card-label">Pix</div>
+      <div class="card-value">${fmt(totalPix)}</div>
+      <div class="card-sub">este mês</div>
+    </div>
+    <div class="card green">
+      <div class="card-icon">💵</div>
+      <div class="card-label">Dinheiro</div>
+      <div class="card-value">${fmt(totalDin)}</div>
+      <div class="card-sub">este mês</div>
+    </div>
+    <div class="card yellow">
+      <div class="card-icon">🏠</div>
+      <div class="card-label">Aluguel</div>
+      <div class="card-value">${fmt(totalAlug)}</div>
+      <div class="card-sub">este mês</div>
+    </div>
+  `;
+}
+
+/* tabela */
+function renderTable() {
+  const body  = document.getElementById('txBody');
+  const empty = document.getElementById('emptyState');
+  if (!state.transactions.length) {
+    body.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  body.innerHTML = state.transactions.map(t => `
+    <tr>
+      <td>${new Date(t.data+'T00:00:00').toLocaleDateString('pt-BR')}</td>
+      <td>${t.desc}</td>
+      <td>${t.cat}</td>
+      <td><span class="badge badge-${t.tipo}">${labelTipo(t.tipo)}</span></td>
+      <td style="text-align:right;font-weight:600;color:var(--red)">${fmt(t.valor)}</td>
+      <td><button class="delete-row" onclick="deleteTx(${t.id})" title="Remover">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function labelTipo(t) {
+  const m = { cartao:'Cartão', pix:'Pix', dinheiro:'Dinheiro', aluguel:'Aluguel', outro:'Outro' };
+  return m[t] || t;
+}
+
+/* vencimentos */
+function renderVenc() {
+  const list = document.getElementById('vencList');
+  const itens = [
+    { label: '🏠 Aluguel', dia: state.venc.aluguel },
+    { label: '💳 Cartão',  dia: state.venc.cartao  },
+  ];
+
+  list.innerHTML = itens.map(it => {
+    if (!it.dia) return `
+      <div class="venc-item">
+        <div>
+          <div>${it.label}</div>
+          <div class="venc-label">Não configurado</div>
+        </div>
+        <div class="venc-days" style="color:var(--muted)">—</div>
+      </div>`;
+    const dias = diasAte(it.dia);
+    const cls  = dias <= 3 ? 'days-urgent' : dias <= 7 ? 'days-warn' : 'days-ok';
+    const msg  = dias === 0 ? 'Vence hoje!' : dias < 0 ? `${Math.abs(dias)}d atrás` : `em ${dias}d`;
+    return `
+      <div class="venc-item">
+        <div>
+          <div>${it.label}</div>
+          <div class="venc-label">Dia ${it.dia} de cada mês</div>
+        </div>
+        <div class="venc-days ${cls}">${msg}</div>
+      </div>`;
+  }).join('');
+}
+
+function diasAte(dia) {
+  const hoje  = new Date(); hoje.setHours(0,0,0,0);
+  let   alvo  = new Date(hoje.getFullYear(), hoje.getMonth(), dia);
+  if (alvo < hoje) alvo = new Date(hoje.getFullYear(), hoje.getMonth()+1, dia);
+  return Math.round((alvo - hoje) / 86400000);
+}
+
+/* resumo */
+function renderResumo() {
+  const txs = state.transactions;
+  const now  = new Date();
+  const mes  = now.getMonth();
+  const ano  = now.getFullYear();
+  const mesAtual = txs.filter(t => {
+    const d = new Date(t.data+'T00:00:00');
+    return d.getMonth() === mes && d.getFullYear() === ano;
+  });
+
+  const cats = {};
+  mesAtual.forEach(t => { cats[t.cat] = (cats[t.cat]||0) + t.valor; });
+  const top = Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,4);
+
+  document.getElementById('resumoGrid').innerHTML = top.length
+    ? top.map(([c,v]) => `
+        <div class="resumo-item">
+          <div class="lbl">${c}</div>
+          <div class="val" style="color:var(--red)">${fmt(v)}</div>
+        </div>`).join('')
+    : '<div style="color:var(--muted);font-size:.85rem;grid-column:1/-1;text-align:center;padding:12px">Nenhum dado ainda</div>';
+}
+
+/* health bar */
+function renderHealth() {
+  const total = state.transactions
+    .filter(t => {
+      const d = new Date(t.data+'T00:00:00');
+      const n = new Date();
+      return d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear();
+    })
+    .reduce((a,t)=>a+t.valor,0);
+
+  const saldo = state.saldo;
+  let pct = 100;
+  if (saldo > 0 && total > 0) {
+    pct = Math.max(0, Math.min(100, Math.round((1 - total/saldo)*100)));
+  } else if (saldo <= 0) {
+    pct = 0;
+  }
+
+  const fill = document.getElementById('healthFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 50 ? 'var(--green)' : pct > 20 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('healthPct').textContent = pct + '%';
+}
+
+/* ─── TOAST ─── */
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
